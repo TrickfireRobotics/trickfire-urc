@@ -1,0 +1,8 @@
+# requests
+geomoetry_msgs/PoseStamped target_pose
+uint8 mode
+---
+# responses
+string decision
+int32 goal_id
+string message
