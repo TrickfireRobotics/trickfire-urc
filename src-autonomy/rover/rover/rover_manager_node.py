@@ -16,7 +16,9 @@ from geometry_msgs.msg import PoseStamped
 class RoverState(Enum):
     IDLE = 0
     DRIVING = 1
-    ARMING = 2
+    SWITCHING = 2
+    ARMING = 3
+    FAULT = 4
 
 
 class RoverManagerNode(Node):
