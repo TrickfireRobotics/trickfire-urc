@@ -4,7 +4,7 @@
     <name>object_detection</name>
     <version>0.0.0</version>
     <description>Object detection from ZED camera feed</description>
-    <maintainer email="tfrbtcs@uw.edu">trickfire</maintainer>
+    <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
     <license>Apache-2.0</license>
 
     <export>

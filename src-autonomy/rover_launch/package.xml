@@ -4,7 +4,7 @@
     <name>rover_launch</name>
     <version>0.0.0</version>
     <description>Launch files for the rover</description>
-    <maintainer email="tfrbtcs@uw.edu">trickfire</maintainer>
+    <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
     <license>Apache-2.0</license>
 
     <buildtool_depend>ament_python</buildtool_depend>

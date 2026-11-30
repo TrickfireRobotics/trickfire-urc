@@ -15,7 +15,7 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="trickfire",
+    maintainer="TrickFire Robotics",
     maintainer_email="tfrbtcs@uw.edu",
     description="Object detection from ZED camera feed",
     license="Apache-2.0",

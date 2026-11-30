@@ -12,7 +12,7 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="trickfire",
+    maintainer="TrickFire Robotics",
     maintainer_email="tfrbtcs@uw.edu",
     description="AR Tag operations and node setup",
     license="Apache-2.0",

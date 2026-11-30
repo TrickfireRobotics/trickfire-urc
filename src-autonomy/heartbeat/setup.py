@@ -12,7 +12,7 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="trickfire",
+    maintainer="TrickFire Robotics",
     maintainer_email="tfrbtcs@uw.edu",
     description="Monitors rover connectivity and stops the motors if it's lost",
     license="Apache-2.0",

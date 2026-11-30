@@ -4,6 +4,7 @@
 import argparse
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 # ---------------------------------------------------------------------------- #
@@ -17,9 +18,12 @@ SKIP_NODES = {
     "zed-ros2-wrapper",
 }
 
-MAINTAINER_NAME = "trickfire"
-MAINTAINER_EMAIL = "tfrbtcs@uw.edu"
-LICENSE = "Apache-2.0"
+with (REPO_ROOT / "ros-package.toml").open("rb") as _config_file:
+    _config = tomllib.load(_config_file)
+
+MAINTAINER_NAME = _config["maintainer_name"]
+MAINTAINER_EMAIL = _config["maintainer_email"]
+LICENSE = _config["license"]
 
 Violations = list[str]
 

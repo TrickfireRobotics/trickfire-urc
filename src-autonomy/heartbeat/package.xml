@@ -4,7 +4,7 @@
     <name>heartbeat</name>
     <version>0.0.0</version>
     <description>Monitors rover connectivity and stops the motors if it's lost</description>
-    <maintainer email="tfrbtcs@uw.edu">trickfire</maintainer>
+    <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
     <license>Apache-2.0</license>
 
     <depend>rclpy</depend>

@@ -4,7 +4,7 @@
     <name>ar_tag_detection</name>
     <version>0.0.0</version>
     <description>AR Tag operations and node setup</description>
-    <maintainer email="tfrbtcs@uw.edu">trickfire</maintainer>
+    <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
     <license>Apache-2.0</license>
 
     <exec_depend>rclpy</exec_depend>

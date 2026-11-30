@@ -16,7 +16,7 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="trickfire",
+    maintainer="TrickFire Robotics",
     maintainer_email="tfrbtcs@uw.edu",
     description="Launch files for the rover",
     license="Apache-2.0",
