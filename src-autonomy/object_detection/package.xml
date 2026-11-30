@@ -3,9 +3,9 @@
 <package format="3">
     <name>object_detection</name>
     <version>0.0.0</version>
-    <description>TODO: Package description</description>
-    <maintainer email="dev@trickfirerobotics.com">trickfire</maintainer>
-    <license>TODO: License declaration</license>
+    <description>Object detection from ZED camera feed</description>
+    <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
+    <license>Apache-2.0</license>
 
     <export>
         <build_type>ament_python</build_type>
