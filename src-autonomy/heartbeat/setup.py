@@ -17,9 +17,6 @@ setup(
     description="Monitors rover connectivity and stops the motors if it's lost",
     license="Apache-2.0",
     entry_points={
-        "console_scripts": [
-            # ros 2 executable = packagename.filename : function we want to run
-            "heartbeat = heartbeat.heartbeat:main"
-        ],
+        "console_scripts": ["heartbeat = heartbeat.heartbeat:main"],
     },
 )

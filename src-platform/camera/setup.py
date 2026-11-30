@@ -13,9 +13,9 @@ setup(
     install_requires=["setuptools"],
     zip_safe=True,
     maintainer="trickfire",
-    maintainer_email="pchenault08@gmail.com",
-    description="TODO: Package description",
-    license="TODO: License declaration",
+    maintainer_email="tfrbtcs@uw.edu",
+    description="ZED camera setup and operation",
+    license="Apache-2.0",
     extras_require={
         "test": [
             "pytest",
