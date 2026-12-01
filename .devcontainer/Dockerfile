@@ -97,6 +97,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-colcon-common-extensions \
     python3-pip \
     python3-rosdep \
+    python3-serial \
     ros-jazzy-ros-base \
     ros-jazzy-rosbridge-server \
     ros-jazzy-cv-bridge \
@@ -139,7 +140,7 @@ RUN --mount=type=bind,source=src-platform/zed-ros2-wrapper,target=/tmp/zed-ros2-
 
 RUN usermod --login trickfire --home /home/trickfire --move-home ubuntu \
     && groupmod --new-name trickfire ubuntu \
-    && usermod -aG video,zed trickfire \
+    && usermod -aG video,zed,dialout trickfire \
     && mkdir -p /home/trickfire/trickfire-urc \
     && chown -R trickfire:trickfire /home/trickfire/trickfire-urc \
     && echo "trickfire ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/trickfire \
@@ -205,6 +206,7 @@ RUN curl -fsSL -o /tmp/ros2-apt-source.deb \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-colcon-common-extensions \
     python3-rosdep \
+    python3-serial \
     ros-jazzy-desktop \
     ros-jazzy-rosbridge-server \
     ros-jazzy-cv-bridge \
@@ -256,9 +258,30 @@ RUN case "${TARGETARCH}" in \
     && chmod +x /usr/local/bin/zenoh-bridge-ros2dds \
     && rm /tmp/zenoh-bridge.zip
 
+# ------------------------------------
+# arduino-cli
+# ------------------------------------
+
+ENV ARDUINO_DIRECTORIES_DATA=/opt/arduino-cli \
+    ARDUINO_DIRECTORIES_DOWNLOADS=/opt/arduino-cli/downloads
+
+ARG ARDUINO_CLI_VERSION=1.6.0
+RUN case "${TARGETARCH}" in \
+    amd64) arduino_arch=Linux_64bit ;; \
+    arm64) arduino_arch=Linux_ARM64 ;; \
+    *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL -o /tmp/arduino-cli.tar.gz \
+    "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}/arduino-cli_${ARDUINO_CLI_VERSION}_${arduino_arch}.tar.gz" \
+    && tar -xzf /tmp/arduino-cli.tar.gz -C /usr/local/bin arduino-cli \
+    && rm /tmp/arduino-cli.tar.gz \
+    && arduino-cli core update-index \
+    && arduino-cli core install arduino:avr \
+    && chmod -R a+rX /opt/arduino-cli
+
 RUN usermod --login trickfire --home /home/trickfire --move-home ubuntu \
     && groupmod --new-name trickfire ubuntu \
-    && usermod -aG video trickfire \
+    && usermod -aG video,dialout trickfire \
     && mkdir -p /home/trickfire/trickfire-urc \
     && chown -R trickfire:trickfire /home/trickfire/trickfire-urc \
     && echo "trickfire ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/trickfire \

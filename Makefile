@@ -5,7 +5,7 @@ SERVICE := robot
 LAUNCH_PACKAGE ?= rover_launch
 LAUNCH_FILE ?= robot.launch.py
 
-.PHONY: help build clean launch container connect format check hooks attach
+.PHONY: help build clean launch container connect format check hooks attach arm-flash
 
 help:
 	@printf '%s\n' \
@@ -19,7 +19,8 @@ help:
 		'  connect    Attach to the running development container' \
 		'  clean      Remove colcon build artifacts' \
 		'  format     Format supported source files' \
-		'  hooks      Install git hooks'
+		'  hooks      Install git hooks' \
+		'  arm-flash  Compile and upload the claw firmware to the arm Uno'
 
 build:
 	./scripts/build.sh
@@ -43,6 +44,9 @@ format:
 
 check:
 	./scripts/check_metadata.py
+
+arm-flash:
+	./scripts/arm_flash.sh
 
 hooks:
 	pre-commit install

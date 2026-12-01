@@ -3,11 +3,12 @@
 <package format="3">
     <name>arm</name>
     <version>0.0.0</version>
-    <description>Low lever arm controller</description>
+    <description>Low level arm controller</description>
     <maintainer email="tfrbtcs@uw.edu">TrickFire Robotics</maintainer>
     <license>Apache-2.0</license>
 
     <depend>rclpy</depend>
+    <depend>python3-serial</depend>
 
     <test_depend>python3-pytest</test_depend>
 

@@ -14,7 +14,7 @@ setup(
     zip_safe=True,
     maintainer="TrickFire Robotics",
     maintainer_email="tfrbtcs@uw.edu",
-    description="Low lever arm controller",
+    description="Low level arm controller",
     license="Apache-2.0",
     extras_require={
         "test": [
