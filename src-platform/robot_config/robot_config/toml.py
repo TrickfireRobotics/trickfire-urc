@@ -3,7 +3,6 @@ import sys
 import tomllib
 from typing import Any, override
 
-
 SPACES_PER_TAB = 4
 
 
@@ -44,7 +43,7 @@ def parse_file(filename: str) -> dict[str, Any] | None:
     return None
 
 
-def _subdict_count(obj: dict[str, Any] | Any) -> int:
+def _subdict_count(obj: Any) -> int:
     if isinstance(obj, dict):
         return 1 + _subdict_count(obj[next(iter(obj))])
     else:
@@ -95,14 +94,14 @@ class CppFile:
         else:
             return str(value)
 
-    def __generate_class_group(self, tml: dict[str, Any], class_name: str):
+    def __generate_class_group(self, tml: dict[str, Any], class_name: str) -> list[str]:
         c_name = _snake_to_pascal(class_name)
         lines: list[str] = []
-        item_objects: dict[str, str] = _get_field_types(tml, class_name)
+        fields: dict[str, str] = _get_field_types(tml, class_name)
 
         # Implement struct defs here
         lines.append(f"struct {c_name} {{")
-        for field, value in item_objects.items():
+        for field, value in fields.items():
             lines.append(f"{self.__py_to_cpp(value)} {field}{{}};")
         lines.append("};")
 
@@ -121,18 +120,17 @@ class CppFile:
         lines.append(f"const {c_name} {c_name}List[{len(tml[class_name])}] {{")
         for instance in tml[class_name]:
             line = f"{c_name}{{"
-            for field in item_objects.keys():
+            for field in fields.keys():
                 try:
                     line += (
                         f".{field} = {self.__generate_fields(tml[class_name][instance][field])},"
                     )
                 except Exception as _:
                     pass
+
             line = line[:-1]
-            line += "},"
-        line = line[:-1]
-        line += "};"
-        lines.append(line)
+            line += "};"
+            lines.append(line)
         return lines
 
     def __generate_singleton_class(self, tml: dict[str, Any], class_name: str) -> list[str]:
@@ -164,7 +162,8 @@ class CppFile:
     def __generate_build(self, tml: dict[str, Any]) -> str:
         lines: list[str] = []
         lines.append(
-            f"#ifndef _ROBOT_CONFIG\n#define _ROBOT_CONFIG\n#include <string>\nnamespace RobotConfig {{"
+            "#ifndef _ROBOT_CONFIG\n#define _ROBOT_CONFIG\n"
+            "#include <string>\nnamespace RobotConfig {"
         )
         for c in tml.keys():
             lines.extend(self.__generate_class(tml, c))
@@ -178,7 +177,7 @@ class CppFile:
 
 
 class PythonFile:
-    def __init__(self, tml: dict[str, str | int | float | bool | dict[str, Any]]) -> None:
+    def __init__(self, tml: dict[str, Any]) -> None:
         self.__file_str = self._generate_build(tml)
 
     def __generate_singleton_class(
@@ -252,16 +251,9 @@ def main() -> None:
     d = parse_file(toml_file)
     if d is None:
         raise RuntimeError(
-            f"Toml parser failed to parse the provided file {toml_file}. Please make sure that file exists"
+            f"Toml parser failed to parse the provided file {toml_file}. "
+            "Please make sure that file exists"
         )
-    cpp_file = CppFile(d)
-    print(str(cpp_file))
-    print()
-    print()
-    print()
-    print()
-    python_file = PythonFile(tml=d)
-    print(str(python_file))
 
 
 if __name__ == "__main__":

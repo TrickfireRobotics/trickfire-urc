@@ -1,4 +1,4 @@
-# If a field contains the same name as the class it will become an enum!!!!
+# If a field stats with the same name as the class, the genarator will create an enum 
 
 [robot]
 #Wheel diameter in mm
