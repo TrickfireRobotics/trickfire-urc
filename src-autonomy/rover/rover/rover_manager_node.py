@@ -10,6 +10,8 @@ import rclpy
 from rclpy.node import Node
 from std_srvs.srv import Trigger
 from geometry_msgs.msg import PoseStamped
+from rover_interfaces.srv import Goal
+from std_srvs.srv import Trigger
 
 
 
@@ -40,14 +42,14 @@ class RoverManagerNode(Node):
         # Cancel service to kill tasks the rover is doing
         self.cancel_srv = self.create_service(Trigger, "/rover/cancel", self.cancel_callback)
         
-        # TODO: create the action client for navigation - must create action first in navigation package
+        # TODO: create the action client for navigation - must define action first in rover_interfaces package
         
-        # TODO: create the action client for controlling arm
-                
+        # TODO: create the action client for controlling arm - must define an action first in rover_interfaces package
+        
         # ------- Subscrbers -------
         
         # TODO: integrate with mission control to receive goals
-        self.nav_pose_sub = self.create_subscription(PoseStamped, "/nav/goal/pose", self.nav_pose_callback, 10)
+        self.goal_service_server = self.create_client(Goal, "/rover/goal")
         
         # ------- Publishers -------
         
@@ -67,7 +69,7 @@ class RoverManagerNode(Node):
                 # nothing to cancel
                 self.get_logger().info("Not in driving or arm moving state")
                 
-        response.sucecss = True
+        response.success = True
         return response
                 
     def nav_pose_callback(self, msg) -> None:
@@ -76,22 +78,24 @@ class RoverManagerNode(Node):
             self.get_logger().info(f"Pose {msg.data} is not a new goal")
             return
         
-        
+            
+    def is_available(self) -> bool:
+        """ Checks the rover state and returns true if the state is IDLE """
+        return self.state == 0
     
     # ================== Action Calls ==================
         
     def navigate(self):
         """ 
-            The navigation action service lines in the navigation node. This action will validate
+            The navigation action service lives in the navigation node. This action will validate
             the goal object type and then send it to the Navigator action.
         """
         pass
     
     # TODO: Use the arm action client to start a task for the arm.
-    
-    def available(self) -> bool:
-        """ Checks the rover state and returns true if the state is IDLE """
-        return self.state == 0
+    def use_arm(self):
+        """ This method calls the action that will move the arm. """
+        pass
     
     
 def main(args=None):

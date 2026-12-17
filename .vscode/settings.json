@@ -92,5 +92,6 @@
     },
     "python.analysis.diagnosticSeverityOverrides": {
         "reportMissingModuleSource": "none"
-    }
+    },
+    "cmake.sourceDirectory": "/Users/alexsing/TrickFire/trickfire-urc/src-autonomy/rover_interfaces"
 }

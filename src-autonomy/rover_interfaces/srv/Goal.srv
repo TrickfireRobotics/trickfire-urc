@@ -1,5 +1,5 @@
 # requests
-geomoetry_msgs/PoseStamped target_pose
+geometry_msgs/PoseStamped target_pose
 uint8 mode
 ---
 # responses

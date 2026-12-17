@@ -1,0 +1,9 @@
+# requests
+int32 goal_id
+---
+# responses
+uint8 CANCELING=0
+uint8 NOTHING_TO_CANCEL=1
+uint8 ALREADY_ENDED=2
+uint8 decision
+string message
