@@ -1,0 +1,312 @@
+---
+title: Robot Config
+description: Generate the rover's hardware config as C++ and Python code from one TOML file.
+---
+
+`robot_config` turns one TOML file, `src-platform/robot-config/config/robot.toml`, into a
+C++ header and a Python package. Every other package reads hardware facts like CAN IDs,
+motor types and gear ratios from that generated code instead of hard-coding them, so the
+TOML file is the single place they are written down.
+
+The values are compiled into the code that uses them. Nothing is loaded at runtime, so a
+typo in a name is a compile error instead of a crash on the rover.
+
+<Callout type="warning" title="Caution">
+    Fields whose name starts with the name of their table become **enums**, not strings.
+    `motor_type = "ak_series"` under `[motor.*]` generates `MotorType::ak_series`, not the
+    string `"ak_series"`. Read [Enum fields](#enum-fields) before adding or renaming fields.
+</Callout>
+
+## Using it from another package
+
+The ROS package is named `robot_config` (the source folder is `robot-config/`). Add it to
+your `package.xml`:
+
+```xml title="package.xml"
+<depend>robot_config</depend>
+```
+
+### C++
+
+```cmake title="CMakeLists.txt"
+find_package(robot_config REQUIRED)
+target_link_libraries(my_node robot_config::robot_config)
+```
+
+`robot_config::robot_config` is a header-only (`INTERFACE`) target. Linking it adds the
+generated header's include path and requires C++17; there is no library file to link.
+
+```cpp title="my_node.cpp"
+#include <robot_config/robot_config.hpp>
+
+using namespace RobotConfig;
+
+const Motor& motor = get(MotorEnum::front_left);
+int id = motor.can_id;                           // 1
+std::string_view type = to_string(motor.motor_type);  // "ak_series"
+int diameter = Robot::wheel_diameter;            // 200
+
+for (const Motor& m : MotorList) { /* every motor, in TOML order */ }
+```
+
+### Python
+
+```python title="my_node.py"
+from robot_config import MotorConfigs, MotorType, Robot
+
+motor = MotorConfigs.FRONT_LEFT
+motor.can_id                              # 1
+motor.motor_type is MotorType.AK_SERIES   # True
+motor.motor_type.value                    # "ak_series"
+Robot.wheel_diameter                      # 200
+```
+
+Source `install/setup.bash` first so `robot_config` is on `PYTHONPATH`, like any other
+ROS package.
+
+## Writing the TOML file
+
+Every top level table becomes a class. Which kind of class depends only on the table's
+shape:
+
+| TOML shape | Kind | Example |
+| --- | --- | --- |
+| A table holding values | **Singleton**: one set of constants | `[robot]` |
+| A table holding sub tables | **Group**: many instances with the same fields | `[motor.front_left]`, `[motor.back_right]`, ... |
+
+```toml title="config/robot.toml"
+[robot]
+wheel_diameter = 200
+
+[motor.front_left]
+can_id = 1
+motor_type = "ak_series"
+motor_mode = "servo"
+inverted = false
+
+[motor.swivel_front_left]
+can_id = 4
+motor_type = "ak_series"
+motor_mode = "servo"
+inverted = true
+gear_ratio = 9.0
+```
+
+A group with a single instance (just `[camera.front]`) is still a group.
+
+### What gets generated
+
+Names are converted from the TOML's `snake_case`: classes and enums become `PascalCase`,
+Python constants become `UPPER_CASE`, and C++ keeps instance names as written.
+
+| From the TOML | C++ (`namespace RobotConfig`) | Python (`robot_config`) |
+| --- | --- | --- |
+| `[robot]` singleton | `class Robot` with `static constexpr` members | `class Robot` with `Final` attributes |
+| `[motor.*]` group | `struct Motor` | `@dataclass(frozen=True) class Motor` |
+| Each instance's name | `enum class MotorEnum { front_left, ... }` | n/a |
+| Every instance | `MotorList`, a `std::array<Motor, N>` | `class MotorConfigs` with `FRONT_LEFT`, ... |
+| Look up one instance | `get(MotorEnum::front_left)` | `MotorConfigs.FRONT_LEFT` |
+| Enum field `motor_type` | `enum class MotorType` and `to_string(MotorType)` | `class MotorType(Enum)` |
+
+`MotorEnum` and `MotorList` follow the order of the instances in the TOML file, and
+`get()` indexes one with the other.
+
+### Value types
+
+| TOML | C++ | Python |
+| --- | --- | --- |
+| `true` / `false` | `bool` | `bool` |
+| Integer | `int`, or `std::int64_t` if a value does not fit in 32 bits | `int` |
+| Float | `double` | `float` |
+| String | `std::string_view` | `str` |
+
+<Callout type="info" title="Note">
+    Strings are `std::string_view`, which is **not** null terminated. To pass one to a C
+    API that takes a `const char*`, copy it into a `std::string` first.
+</Callout>
+
+If the same field is an integer in one instance and a float in another (`gear_ratio = 9`
+and `gear_ratio = 9.0`), it becomes a float everywhere. Any other mix of types is an
+error.
+
+### Fields that only some instances have
+
+A group's instances do not need the same fields. A field missing from **at least one**
+instance becomes optional; a field every instance sets stays a plain type.
+
+```cpp title="Generated C++"
+struct Motor {
+    int can_id{};                     // set by every motor
+    MotorType motor_type{};
+    MotorMode motor_mode{};
+    bool inverted{};
+    std::optional<double> gear_ratio; // only swivel_front_left sets it
+};
+```
+
+In Python the same field is `gear_ratio: float | None = None`. Instances that leave the
+field out get `std::nullopt` / `None`, so check for it before using the value:
+
+```cpp
+if (const auto& ratio = get(MotorEnum::swivel_front_left).gear_ratio) {
+    double r = *ratio;
+}
+```
+
+<Callout type="idea" title="Tip">
+    Adding a field to one instance makes it optional for the whole group, and adding it to
+    every instance makes it required again. Code that used the field has to change between
+    `double` and `std::optional<double>`, so expect compile errors in users of that field.
+</Callout>
+
+In the Python dataclass, required fields come before optional ones, which can differ
+from the TOML order. Always construct or compare instances with keyword arguments.
+
+## Enum fields
+
+**If a field's name starts with its table's name followed by an underscore, the field
+becomes an enum.** In `[motor.*]`, that is any field starting with `motor_`:
+
+| Field in `[motor.*]` | Becomes an enum? |
+| --- | --- |
+| `motor_type`, `motor_mode` | Yes |
+| `can_id`, `inverted`, `gear_ratio` | No |
+| `motorized` | No: the name must be followed by `_` |
+| `motor` | No: there must be something after `motor_` |
+
+The enum is named after the field in `PascalCase` (`motor_type` becomes `MotorType`), and
+its members are **every different value** the field has across all instances:
+
+```toml
+[motor.front_left]
+motor_type = "ak_series"
+
+[motor.arm]
+motor_type = "odrive"
+```
+
+```cpp title="Generated C++"
+enum class MotorType : std::uint8_t {
+    ak_series = 0,
+    odrive,
+};
+constexpr std::string_view to_string(MotorType value);  // MotorType::odrive -> "odrive"
+
+struct Motor {
+    MotorType motor_type{};  // the field now has the enum type
+};
+```
+
+```python title="Generated Python"
+class MotorType(Enum):
+    AK_SERIES = "ak_series"
+    ODRIVE = "odrive"
+
+MotorType("odrive")  # MotorType.ODRIVE: look up a member from its string
+```
+
+So adding a motor with a new `motor_type` adds a member to `MotorType`, with no other
+changes needed.
+
+### Rules for enum values
+
+- The value must be a string. `motor_type = 3` is an error.
+- The value must work as a name in C++ and Python: letters, digits and underscores, not
+  starting with a digit, and not a keyword in either language. `"ak-series"`,
+  `"Rover Mk2"`, `"2nd"`, `"default"`, `"auto"` and `"None"` are all rejected.
+- Values must differ by more than letter case. `"servo"` and `"SERVO"` would both become
+  `SERVO` in Python.
+
+<Callout type="warning" title="Caution">
+    The rule applies to singleton tables too, and nothing warns you when it kicks in. In
+    `[robot]`, a field named `robot_name = "mk2"` silently becomes `enum class RobotName`,
+    and `Robot::robot_name` is `RobotName::mk2` instead of a string. A value like
+    `"Rover Mk2"` fails the build. If you want a plain field, give it a name that does not
+    start with the table's name, like `name` or `display_name`.
+</Callout>
+
+<Callout type="warning" title="Caution">
+    Enum numbers are assigned in the order values **first appear** in the TOML file, so
+    reordering instances or adding a value can renumber the enum. Never store or send the
+    number, for example in a ROS message, a log you parse later, or a file. Send the string
+    from `to_string()` / `.value` instead, which stays stable.
+</Callout>
+
+An enum field that some instances leave out follows the normal optional rule and becomes
+`std::optional<MotorMode>` / `MotorMode | None`.
+
+## Errors
+
+The generator checks the whole file before writing anything. A problem fails the build
+during CMake's configure step, with a message naming the exact table and field:
+
+```
+[robot_config] error: config/robot.toml: [motor] mixes values and sub tables, use either only values or only sub tables
+```
+
+| Not allowed | Why |
+| --- | --- |
+| A value outside any table (`x = 1` at the top of the file) | Every value must belong to a class |
+| A table mixing values and sub tables | It would be a singleton and a group at once |
+| Tables nested deeper than `[class.instance]` | Only two levels are supported |
+| Empty tables | Nothing to generate |
+| Arrays, dates and times, `inf`, `nan` | Not supported yet |
+| Names that are not valid C++ and Python identifiers | They become identifiers in the code |
+| A field that is a different type in different instances (other than int and float) | A struct field has one type |
+| Two things that generate the same name | See below |
+
+Different parts of the file can generate the same name. For example, a `[motor_type]`
+table and the `motor_type` enum field of `[motor]` both generate `MotorType`. These are
+caught with a message naming both sources:
+
+```
+[robot_config] error: config/robot.toml: enum field motor.motor_type generates the name 'MotorType', which is already generated by [motor_type]
+```
+
+The names a group reserves are its class name plus `<Class>Enum`, `<Class>List` and
+`<Class>Configs`, so avoid tables called `motor_enum`, `motor_list` or `motor_configs`.
+
+## How it builds
+
+1. **Configure**: CMake runs `robot-config/toml.py` on the TOML file and writes
+   `build/robot_config/generated/include/robot_config/robot_config.hpp` and
+   `build/robot_config/generated/python/robot_config/__init__.py`.
+2. **Install**: the header is copied to `install/robot_config/include/`, the Python
+   package to `install/robot_config/lib/python3.12/site-packages/`, and the CMake target to
+   `install/robot_config/share/robot_config/cmake/`.
+3. **Using packages build**: they include the header and compile the values in.
+
+Editing `robot.toml` or `toml.py` makes the next `colcon build` regenerate both files and
+rebuild everything that includes the header.
+
+<Callout type="warning" title="Caution">
+    Because the values are compiled in, the rover only sees a config change after a
+    rebuild. Rebuilding just your own package is not enough: `robot_config` has to rebuild
+    first, so run a full `colcon build`. Values you want to change on the rover without
+    rebuilding, like tuning gains, belong in ROS parameters instead.
+</Callout>
+
+### Using a different config file
+
+Point the build at another TOML file, for example a test rig, with:
+
+```bash title="Terminal"
+colcon build --cmake-args -DROBOT_CONFIG_FILE=/path/to/other.toml
+```
+
+### Running the generator by hand
+
+To see what a TOML file generates without building:
+
+```bash title="Terminal"
+cd src-platform/robot-config
+python3 robot-config/toml.py config/robot.toml        # prints the C++ header
+python3 robot-config/toml.py config/robot.toml --cpp out.hpp --python out.py
+```
+
+### Linting
+
+Python in this package is linted by ruff, like the rest of the repo. The package turns off
+ament's `flake8` and `pep257` linters, because they enforce ROS's Python style, which
+contradicts the ruff style in `pyproject.toml`. The other ament linters (`xmllint`,
+`lint_cmake`, `uncrustify`) still run with `colcon test`.

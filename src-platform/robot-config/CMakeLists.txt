@@ -9,7 +9,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ROBOT_CONFIG_FILE
     "${CMAKE_CURRENT_SOURCE_DIR}/config/robot.toml"
     CACHE FILEPATH "TOML file the robot config is generated from")
-set(ROBOT_CONFIG_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/robot_config/toml.py")
+set(ROBOT_CONFIG_GENERATOR "${CMAKE_CURRENT_SOURCE_DIR}/robot-config/toml.py")
 
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(GENERATED_HEADER "${GENERATED_DIR}/include/robot_config/robot_config.hpp")

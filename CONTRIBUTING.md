@@ -31,6 +31,7 @@ The ROS 2 workspace containing low level code.
 
 **Packages:**
 
+- `robot-config/` (package `robot_config`): generates a C++ header and Python package from the rover's hardware config in `config/robot.toml`. See [`docs/robot-config.mdx`](docs/robot-config.mdx); fields named after their table become enums.
 - TODO: write packages as we decide on them and list their purpouse
 
 ### `docs/` - Documentation site
