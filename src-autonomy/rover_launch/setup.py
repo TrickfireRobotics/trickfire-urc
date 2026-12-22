@@ -17,9 +17,9 @@ setup(
     install_requires=["setuptools"],
     zip_safe=True,
     maintainer="TrickFire Robotics",
-    maintainer_email="dev@trickfirerobotics.com",
-    description="Launch files for the TrickFire URC rover.",
-    license="MIT",
+    maintainer_email="tfrbtcs@uw.edu",
+    description="Launch files for the rover",
+    license="Apache-2.0",
     entry_points={
         "console_scripts": [],
     },

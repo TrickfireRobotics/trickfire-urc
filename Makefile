@@ -5,7 +5,7 @@ SERVICE := robot
 LAUNCH_PACKAGE ?= rover_launch
 LAUNCH_FILE ?= robot.launch.py
 
-.PHONY: help build clean launch container connect format hooks
+.PHONY: help build clean launch container connect format check hooks attach
 
 help:
 	@printf '%s\n' \
@@ -40,6 +40,9 @@ format:
 	ruff format src-autonomy src-platform
 	ruff check --fix src-autonomy src-platform
 	shfmt -i 4 -s -w scripts/ .devcontainer/
+
+check:
+	./scripts/check_metadata.py
 
 hooks:
 	pre-commit install

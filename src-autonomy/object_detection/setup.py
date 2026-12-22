@@ -15,10 +15,10 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="trickfire",
-    maintainer_email="alex@sing.email",
-    description="TODO: Package description",
-    license="TODO: License declaration",
+    maintainer="TrickFire Robotics",
+    maintainer_email="tfrbtcs@uw.edu",
+    description="Object detection from ZED camera feed",
+    license="Apache-2.0",
     entry_points={
         "console_scripts": [
             "object_detection_node = object_detection.object_detection_node:main",
