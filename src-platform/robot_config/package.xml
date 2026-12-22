@@ -3,11 +3,13 @@
 <package format="3">
   <name>robot_config</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Rover config: generates a C++ header and Python package from config/robot.toml</description>
   <maintainer email="trickfire@todo.todo">trickfire</maintainer>
   <license>TODO: License declaration</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <buildtool_depend>python3</buildtool_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
