@@ -8,9 +8,38 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
+# ---------------------------------- Config ---------------------------------- #
+
+LINE_ONLY = "{line}"
+RESPAWN_DELAY = 5.0
+
 # ------------------------------- Process Nodes ------------------------------ #
 
+rosbridge_node = Node(
+    package="rosbridge_server",
+    executable="rosbridge_websocket",
+    name="rosbridge_websocket",
+    output_format=LINE_ONLY,
+    parameters=[
+        {
+            "use_compression": True,
+            "call_services_in_new_thread": True,
+            "send_action_goals_in_new_thread": True,
+            "default_call_service_timeout": 5.0,
+            "websocket_ping_interval": 5.0,
+            "websocket_ping_timeout": 10.0,
+        }
+    ],
+    arguments=["--ros-args", "--log-level", "warn"],
+    respawn=True,
+    respawn_delay=RESPAWN_DELAY,
+)
+
 heartbeat_node = Node(package="heartbeat", executable="heartbeat", name="heartbeat_node")
+
+mission_control_node = Node(
+    package="mission_control", executable="mission_control", name="mission_control_node"
+)
 
 ar_tag_detection_node = Node(
     package="ar_tag_detection", executable="ar_tag_detection", name="ar_tag_detection"
@@ -62,7 +91,9 @@ def generate_launch_description() -> LaunchDescription:
             *launch_arguments,
             #
             # modules
+            rosbridge_node,
             heartbeat_node,
+            mission_control_node,
             object_detection_node,
             ar_tag_detection_node,
             #
